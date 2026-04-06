@@ -1,0 +1,268 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Find INIR</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f7fb;
+    text-align: center;
+    padding: 10px;
+}
+
+h1 {
+    color: #0033cc;
+}
+
+#grid {
+    display: grid;
+    grid-template-columns: repeat(10, 35px);
+    gap: 5px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.cell {
+    width: 35px;
+    height: 35px;
+    background: white;
+    border: 1px solid #ccc;
+    font-size: 18px;
+    font-weight: bold;
+    line-height: 35px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: transform 0.2s ease;
+}
+
+.selected {
+    background-color: #cce5ff;
+}
+
+.correct {
+    background-color: #007bff !important;
+    color: white;
+}
+
+/* ✅ ROTATING POP ANIMATION */
+.correct.popout {
+    animation: rotatePop 0.8s ease forwards;
+}
+
+@keyframes rotatePop {
+    0% {
+        transform: scale(1) rotate(0deg);
+        box-shadow: 0 0 0 transparent;
+    }
+    40% {
+        transform: scale(1.4) rotate(180deg);
+        box-shadow: 0 10px 25px rgba(0, 123, 255, 0.6);
+        z-index: 5;
+    }
+    70% {
+        transform: scale(1.1) rotate(300deg);
+    }
+    100% {
+        transform: scale(1) rotate(360deg);
+        box-shadow: 0 0 0 transparent;
+    }
+}
+
+#message {
+    font-size: 18px;
+    margin-top: 20px;
+    font-weight: bold;
+    color: #007bff;
+}
+
+.video-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.video-overlay.hidden {
+    display: none;
+}
+
+.video-overlay video {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+}
+</style>
+</head>
+<body>
+
+<h1>Find the Brand: INIR</h1>
+<p>Select letters to mark INIR</p>
+
+<div id="grid"></div>
+<div id="message"></div>
+
+<div id="videoOverlay" class="video-overlay hidden" aria-hidden="true">
+    <video id="celebrationVideo" playsinline preload="none" src="celebration.mp4"></video>
+</div>
+
+<script>
+
+// Grid letters
+const gridLetters = [
+"S","S","M","W","O","R","D","K","N","U",
+"E","W","S","E","A","R","C","H","J","S",
+"T","P","S","H","B","D","S","A","S","O",
+"E","F","S","G","L","O","V","E","F","K",
+"N","N","U","C","R","S","E","E","S","R",
+"J","P","S","N","K","E","P","S","E","N",
+"I","N","I","R","C","A","L","L","V","E",
+"O","D","L","S","C","A","L","L","V","E",
+"Y","R","S","A","C","K","B","A","X","H",
+"S","E","E","P","U","Z","Z","L","E","S"
+];
+
+const grid = document.getElementById("grid");
+const message = document.getElementById("message");
+const videoOverlay = document.getElementById("videoOverlay");
+const celebrationVideo = document.getElementById("celebrationVideo");
+const cells = [];
+let selectedLetters = "";
+let puzzleLocked = false;
+
+// ✅ INIR correct positions
+const inirIndexes = [60,61,62,63];
+
+// Create grid
+gridLetters.forEach((letter, index) => {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.textContent = letter;
+
+    cell.addEventListener("click", () => {
+        if (puzzleLocked) return;
+        handleCellClick(index);
+    });
+
+    grid.appendChild(cell);
+    cells.push(cell);
+});
+
+// Click handling
+function handleCellClick(index) {
+    const cell = cells[index];
+
+    if (cell.classList.contains("correct")) return;
+
+    if (cell.classList.contains("selected")) {
+        cell.classList.remove("selected");
+    } else {
+        const currentlySelected = document.querySelectorAll(".selected");
+
+        if (currentlySelected.length >= 4) {
+            clearSelections();
+        }
+
+        cell.classList.add("selected");
+    }
+
+    updateSelection();
+}
+
+// Selection check
+function updateSelection() {
+    const selectedCells = document.querySelectorAll(".selected");
+    selectedLetters = "";
+    const selectedIndexes = [];
+
+    selectedCells.forEach(cell => {
+        selectedLetters += cell.textContent;
+        selectedIndexes.push(cells.indexOf(cell));
+    });
+
+    if (selectedCells.length === 4) {
+        if (selectedLetters === "INIR" && isCorrectIndexes(selectedIndexes)) {
+            highlightINIR();
+        } else {
+            showMessage("❌ Only the letters INIR are allowed. Try again.");
+            clearSelections();
+        }
+    } else {
+        showMessage("");
+    }
+}
+
+// Check correct positions
+function isCorrectIndexes(selectedIndexes) {
+    return selectedIndexes.every((index, idx) => index === inirIndexes[idx]);
+}
+
+// Clear selections
+function clearSelections() {
+    cells.forEach(cell => cell.classList.remove("selected"));
+}
+
+// Message display
+function showMessage(text) {
+    message.innerText = text;
+}
+
+function resetPuzzleToStart() {
+    puzzleLocked = false;
+    videoOverlay.classList.add("hidden");
+    videoOverlay.setAttribute("aria-hidden", "true");
+    celebrationVideo.pause();
+    celebrationVideo.currentTime = 0;
+    inirIndexes.forEach((index) => {
+        cells[index].classList.remove("correct", "popout");
+    });
+    clearSelections();
+    showMessage("");
+}
+
+function playCelebrationVideo() {
+    puzzleLocked = true;
+    videoOverlay.classList.remove("hidden");
+    videoOverlay.setAttribute("aria-hidden", "false");
+    celebrationVideo.play().catch(() => {
+        resetPuzzleToStart();
+    });
+}
+
+celebrationVideo.addEventListener("ended", resetPuzzleToStart);
+celebrationVideo.addEventListener("error", resetPuzzleToStart);
+
+// ✅ Pop-out + Rotate sequential animation, then video; on video end → reset puzzle
+function highlightINIR() {
+    clearSelections();
+
+    inirIndexes.forEach((index, i) => {
+        const cell = cells[index];
+
+        setTimeout(() => {
+            cell.classList.add("correct", "popout");
+
+            setTimeout(() => {
+                cell.classList.remove("popout");
+            }, 800);
+
+        }, i * 300); // Delay between letters
+    });
+
+    showMessage("✅ Brand Found: INIR");
+
+    const lastPopDelayMs = (inirIndexes.length - 1) * 300 + 800;
+    setTimeout(playCelebrationVideo, lastPopDelayMs);
+}
+
+</script>
+</body>
+</html>
+ 
